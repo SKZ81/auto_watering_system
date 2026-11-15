@@ -50,6 +50,11 @@ public class CulturePhase {
         return fertilizerDosages.clone();
     }
 
+    public int getFertilizersNb() {
+        return fertilizerDosages.length;
+    }
+
+
     public void setFertilizerDosages(double[] dosages) {
         if (dosages == null) {
             throw new IllegalArgumentException(

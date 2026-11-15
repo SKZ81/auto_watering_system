@@ -19,6 +19,11 @@ public class AppConfiguration {
     public static final String CREATE_TAG_URL = "/plant/create_id";
     public static final String DISCARD_UUID_URL = "/plant/discard_id";
     public static final String DEBUG_GET_UUIDS ="/debug/get_uuids";
+    public static final String PROGRAM_GET ="/program/get";
+    public static final String PROGRAM_LIST ="/program/list";
+    public static final String PROGRAM_CREATE ="/program/create";
+    public static final String PROGRAM_UPDATE ="/program/update";
+    public static final String PROGRAM_DELETE ="/program/delete";
 
     private static AppConfiguration instance = null;
     private static SharedPreferences sharedPreferences = null;

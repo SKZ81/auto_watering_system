@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.util.zip.DataFormatException;
 
 public class CultureProgramEditor extends LinearLayout {
 
@@ -33,7 +34,6 @@ public class CultureProgramEditor extends LinearLayout {
     private CultureProgram program;
     private int fertilizerCount = -1;
 
-    private CultureProgramTimeline timeline;
     private LinearLayout phasesContainer;
     private Button addPhaseButton;
 
@@ -64,14 +64,6 @@ public class CultureProgramEditor extends LinearLayout {
     private void init() {
         setOrientation(VERTICAL);
 
-        timeline = new CultureProgramTimeline(getContext());
-        timeline.setCurrentDay(-1);
-
-        addView(timeline, new LayoutParams(
-                LayoutParams.MATCH_PARENT,
-                LayoutParams.WRAP_CONTENT
-        ));
-
         phasesContainer = new LinearLayout(getContext());
         phasesContainer.setOrientation(VERTICAL);
 
@@ -100,15 +92,9 @@ public class CultureProgramEditor extends LinearLayout {
         }
 
         this.program = program;
-
-        if (fertilizerCount < 0 && !program.getPhases().isEmpty()) {
-            fertilizerCount =
-                    program.getPhases().get(0).getFertilizerDosages().length;
-        }
+        fertilizerCount = program.getFertilizersCount();
 
         validateProgram();
-
-        timeline.setProgram(program);
         rebuildPhaseEditors();
     }
 
@@ -116,25 +102,25 @@ public class CultureProgramEditor extends LinearLayout {
         return program;
     }
 
-    /**
-     * Must be called before adding phases to an empty program.
-     * If the program already contains phases, their dosage arrays
-     * must have exactly this size.
-     */
-    public void setFertilizerCount(int count) {
-        if (count < 0) {
-            throw new IllegalArgumentException(
-                    "Fertilizer count cannot be negative"
-            );
-        }
-
-        fertilizerCount = count;
-
-        if (program != null) {
-            validateProgram();
-            rebuildPhaseEditors();
-        }
-    }
+    // /**
+    //  * Must be called before adding phases to an empty program.
+    //  * If the program already contains phases, their dosage arrays
+    //  * must have exactly this size.
+    //  */
+    // public void setFertilizerCount(int count) {
+    //     if (count < 0) {
+    //         throw new IllegalArgumentException(
+    //                 "Fertilizer count cannot be negative"
+    //         );
+    //     }
+    //
+    //     fertilizerCount = count;
+    //
+    //     if (program != null) {
+    //         validateProgram();
+    //         rebuildPhaseEditors();
+    //     }
+    // }
 
     public int getFertilizerCount() {
         return fertilizerCount;
@@ -145,25 +131,27 @@ public class CultureProgramEditor extends LinearLayout {
         this.listener = listener;
     }
 
-    public void setDaysPerRow(int daysPerRow) {
-        timeline.setDaysPerRow(daysPerRow);
-    }
-
     // ---------------------------------------------------------------------
     // Program operations
     // ---------------------------------------------------------------------
 
-    public void addPhase() {
+    public boolean addPhase() {
         ensureProgram();
 
-        program.addPhase(new CulturePhase(
-                "",
-                DEFAULT_PHASE_DURATION,
-                new double[fertilizerCount]
-        ));
+        try {
+            program.addPhase(new CulturePhase(
+                    "",
+                    DEFAULT_PHASE_DURATION,
+                    new double[fertilizerCount]
+            ));
+        }
+        catch (DataFormatException e) {
+            return false;
+        }
 
         onProgramChanged();
         rebuildPhaseEditors();
+        return true;
     }
 
     private void removePhase(int index) {
@@ -183,7 +171,6 @@ public class CultureProgramEditor extends LinearLayout {
     private void ensureProgram() {
         if (program == null) {
             program = new CultureProgram();
-            timeline.setProgram(program);
         }
 
         if (fertilizerCount < 0) {
@@ -209,8 +196,6 @@ public class CultureProgramEditor extends LinearLayout {
     }
 
     private void onProgramChanged() {
-        timeline.setProgram(program);
-
         if (listener != null) {
             listener.onProgramChanged(program);
         }

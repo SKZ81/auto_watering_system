@@ -20,6 +20,18 @@
                 android:layout_height="match_parent"
                 android:orientation="horizontal">
 
+                <Spinner
+                    android:id="@+id/programList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
                 <SeekBar
                     android:id="@+id/days_per_row"
                     style="@style/Widget.AppCompat.SeekBar.Discrete"
@@ -59,15 +71,46 @@
                 <com.skz81.simplenfc2http.cultureProgram.CultureProgramEditor
                     android:id="@+id/culture_program_editor"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                                        app:RowHeight="220dp"
-                    app:RowGap="12dp"
-                    app:AxisWidth="52dp"
+                    android:layout_height="wrap_content" >
 
-                    app:TextColor="#D0D0D0"
-                    app:CurrentDayColor="#FF5722"
-                    app:LineWidth="3dp" />
+                    <View
+                        android:id="@+id/divider"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="?android:attr/listDivider" />
+                </com.skz81.simplenfc2http.cultureProgram.CultureProgramEditor>
             </LinearLayout>
+
+            <View
+                android:id="@+id/divider2"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?android:attr/listDivider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/deleteProgramBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="DELETE PROGRAM" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/newProgramBtn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="New program" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"></LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

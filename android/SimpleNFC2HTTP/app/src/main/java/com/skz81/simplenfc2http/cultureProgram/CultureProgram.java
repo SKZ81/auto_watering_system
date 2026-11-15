@@ -3,6 +3,7 @@ package com.skz81.simplenfc2http.cultureProgram;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.zip.DataFormatException;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -10,16 +11,29 @@ import org.json.JSONObject;
 
 public class CultureProgram {
 
+    private String uuid;
     private String name;
+    private int nb_fertilizers;
     private List<CulturePhase> phases;
 
     public CultureProgram() {
-        this("", new ArrayList<>());
+        this("", "", -1);
     }
 
-    public CultureProgram(String name, List<CulturePhase> phases) {
+    public CultureProgram(String uuid, String name, int nb_fertilizers) {
+        setUUID(uuid);
         setName(name);
-        setPhases(phases);
+        this.nb_fertilizers = nb_fertilizers;
+
+        phases = new ArrayList<CulturePhase>();
+    }
+
+    public String getUUID() {
+        return uuid;
+    }
+
+    public void setUUID(String uuid) {
+        this.uuid = uuid != null ? uuid : "";
     }
 
     public String getName() {
@@ -30,18 +44,24 @@ public class CultureProgram {
         this.name = name != null ? name : "";
     }
 
+    public int getFertilizersCount() {
+        return nb_fertilizers;
+    }
+
     public List<CulturePhase> getPhases() {
         return Collections.unmodifiableList(phases);
     }
 
-    public void setPhases(List<CulturePhase> phases) {
+    public void setPhases(List<CulturePhase> phases) throws DataFormatException {
         if (phases == null) {
             throw new IllegalArgumentException(
                 "Phases cannot be null"
             );
         }
-
-        this.phases = new ArrayList<>(phases);
+        for (CulturePhase phase : phases) {
+            // addPhase will validate that phase fertilizers number matches program
+            addPhase(phase);
+        }
     }
 
     public int getDurationDays() {
@@ -73,10 +93,18 @@ public class CultureProgram {
             + phases.get(phaseIndex).getDurationDays() - 1;
     }
 
-    public void addPhase(CulturePhase phase) {
+    public void addPhase(CulturePhase phase) throws DataFormatException {
         if (phase == null) {
             throw new IllegalArgumentException(
                 "Phase cannot be null"
+            );
+        }
+        int nbfert = phase.getFertilizersNb();
+        if (nbfert != this.nb_fertilizers) {
+            throw new DataFormatException(
+                "program: " + this.name +" ; phase: " + phase.getName() +
+                "has incorrect fertilizers nb (" + nbfert +
+                ", expected: " + this.nb_fertilizers + ")"
             );
         }
 
@@ -104,7 +132,9 @@ public class CultureProgram {
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject();
 
+        json.put("uuid", uuid);
         json.put("name", name);
+        json.put("nb_fertilizers", nb_fertilizers);
 
         JSONArray phasesJson = new JSONArray();
 
@@ -120,7 +150,9 @@ public class CultureProgram {
     public static CultureProgram fromJson(JSONObject json)
             throws JSONException {
 
+        String uuid = json.getString("uuid");
         String name = json.getString("name");
+        int nb_fertilizers = json.getInt("nb_fertilizers");
 
         JSONArray phasesJson = json.getJSONArray("phases");
 
@@ -131,8 +163,13 @@ public class CultureProgram {
                     CulturePhase.fromJson(phasesJson.getJSONObject(i))
             );
         }
-
-        return new CultureProgram(name, phases);
+        CultureProgram program = new CultureProgram(uuid, name, nb_fertilizers);
+        try {
+            program.setPhases(phases);
+        } catch (DataFormatException e) {
+            throw new JSONException(e.getMessage());
+        }
+        return program;
     }
 }
 

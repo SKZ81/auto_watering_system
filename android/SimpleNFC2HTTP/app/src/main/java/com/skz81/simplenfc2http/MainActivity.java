@@ -242,6 +242,10 @@ public class MainActivity extends FragmentActivity
         viewPagerAdapter.updateViewPager();
     }
 
+    public void hideTestTab() {
+        viewPagerAdapter.hidePage(testTab);
+    }
+
     public void setCustomNdefListener(NdefTagListener listener) {
         this.ndefListener = listener;
     }

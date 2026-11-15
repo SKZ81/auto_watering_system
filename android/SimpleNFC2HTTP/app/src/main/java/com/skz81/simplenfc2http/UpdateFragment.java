@@ -248,7 +248,7 @@ public class UpdateFragment extends Fragment
                             genderRadioGroup.getCheckedRadioButtonId()));
         JSONObject json_data = new JSONObject();
         try {
-            json_data.put("UUID", plantId.getText());
+            json_data.put("uuid", plantId.getText());
             json_data.put("variety", variety.id());
             json_data.put("sex", gender);
             json_data.put("germination_date", germinationDateEdit.getText());
