@@ -132,18 +132,22 @@ public class CultureProgram {
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject();
 
-        json.put("uuid", uuid);
-        json.put("name", name);
-        json.put("nb_fertilizers", nb_fertilizers);
-
-        JSONArray phasesJson = new JSONArray();
-
-        for (CulturePhase phase : phases) {
-            phasesJson.put(phase.toJson());
+        if (uuid != "") {
+            json.put("uuid", uuid);
         }
-
-        json.put("phases", phasesJson);
-
+        if (name != "") {
+            json.put("name", name);
+        }
+        if (nb_fertilizers >= 0) {
+            json.put("nb_fertilizers", nb_fertilizers);
+        }
+        if (phases.size() > 0) {
+            JSONArray phasesJson = new JSONArray();
+            for (CulturePhase phase : phases) {
+                phasesJson.put(phase.toJson());
+            }
+            json.put("phases", phasesJson);
+        }
         return json;
     }
 

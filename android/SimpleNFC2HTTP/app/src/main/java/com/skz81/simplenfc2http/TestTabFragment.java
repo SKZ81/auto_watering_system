@@ -1,7 +1,8 @@
 package com.skz81.simplenfc2http;
 
-
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -11,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -32,6 +34,31 @@ import java.util.Map;
 import java.util.zip.DataFormatException;
 
 public class TestTabFragment  extends Fragment {
+    /* ProgamItem is used as a Custom Spinner Element */
+    private static class ProgramItem {
+        private final String uuid;
+        private final String name;
+
+        public ProgramItem(String uuid, String name) {
+            this.uuid = uuid;
+            this.name = name;
+        }
+
+        public String getUUID() {
+            return uuid;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
     private static final int FERTILIZER_COUNT = 3;
 
     private MainActivity mainActivity;
@@ -90,6 +117,36 @@ public class TestTabFragment  extends Fragment {
             public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
         });
 
+        newProgramBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                View programName = getLayoutInflater().inflate(R.layout.newprogram_popup, null);
+                final EditText programNameEdit = programName.findViewById(R.id.programNameEdit);
+
+                AlertDialogHelper.createAlertBuilder(getContext(),
+                    "New Program", "Please enter new program's name:", true, programName,
+                    new AlertDialogHelper.OnOkListener() {
+                        public void call(DialogInterface dialog, int id) {
+                            createProgramOnServer(programNameEdit.getText().toString());
+                        }
+                }).create().show();
+            }
+        });
+
+        deleteProgramBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (currentProgramUUID == null || currentProgramUUID.isEmpty())
+                    return;
+
+                AlertDialogHelper.createAlertBuilder(getContext(),
+                    "Delete Program", "Do you really want to delete program '" + programs.get(currentProgramUUID) + "' ?", true, null,
+                    new AlertDialogHelper.OnOkListener() {
+                        public void call(DialogInterface dialog, int id) {
+                            deleteProgramOnServer(currentProgramUUID);
+                        }
+                    }).create().show();
+            }
+        });
+
         requestUUIDListUpdate();
 
         return view;
@@ -104,8 +161,76 @@ public class TestTabFragment  extends Fragment {
                 Math.min(daysPerRow.getProgress(), daysPerRow.getMax())
             );
             // Plante au jour 37
-            timeline.setCurrentDay(37);
+            // timeline.setCurrentDay(37);
         });
+    }
+
+    private void createProgramOnServer(String name) {
+        try {
+            String programJson = new CultureProgram("", name, -1).toJson().toString();
+            Log.d(TAG, "create program, json=" + programJson);
+
+            new AuthenticationManager(new SendToServerTask.ReplyListener() {
+
+                @Override
+                public void onRequestFailure(int errorCode, String data) {
+                    onError("Error creating culture program: HTTP "
+                        + errorCode + ((data != null) ? ", " + data : ""));
+                }
+
+                @Override
+                public void onReplyFromServer(String data) {
+                    try {
+                        JSONObject json = new JSONObject(data);
+                        String uuid = json.getString("uuid");
+                        mainActivity.toastDisplay(TAG, "Program created, uuid=" + uuid, true);
+                        programs.put(uuid, name);
+                        updateProgramSpinnerValues(uuid);
+                    } catch (JSONException e) {
+                        onError("Error deserializing server JSON response (" + data + "): " +
+                                e.getMessage());
+                    }
+                }
+
+                @Override
+                public void onError(String error) {
+                    mainActivity.toastDisplay(TAG, error, true);
+                }
+
+            }).POST(config.getServerURL() + config.PROGRAM_CREATE, programJson);
+        } catch (JSONException e) {
+            mainActivity.toastDisplay(
+                TAG,
+                "Error while serializing program JSON for creation on server: " +
+                e.getMessage(),
+                true);
+        }
+    }
+
+    private void deleteProgramOnServer(String uuid) {
+        Log.d(TAG, "delete program, uuid=" + uuid);
+
+        new AuthenticationManager(new SendToServerTask.ReplyListener() {
+
+            @Override
+            public void onRequestFailure(int errorCode, String data) {
+                onError("Error deleting culture program: HTTP "
+                    + errorCode + ((data != null) ? ", " + data : ""));
+            }
+
+            @Override
+            public void onReplyFromServer(String data) {
+                mainActivity.toastDisplay(TAG, "Program deleted uuid=" + uuid, true);
+                programs.remove(uuid);
+                updateProgramSpinnerValues("");
+            }
+
+            @Override
+            public void onError(String error) {
+                mainActivity.toastDisplay(TAG, error, true);
+            }
+
+        }).POST(config.getServerURL() + config.PROGRAM_DELETE, "{\"uuid\": \"" + uuid +"\"}");
     }
 
     private void updateProgramOnServer(CultureProgram program) {
@@ -139,22 +264,38 @@ public class TestTabFragment  extends Fragment {
         }
     }
 
-    private void updateProgramSpinnerValues() {
+    private void updateProgramSpinnerValues(String selectedUUID) {
         if (programSpinner == null) return;
 
-        List<String> names = new ArrayList<>(programs.keySet());
+        List<ProgramItem> items = new ArrayList<>();
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+        for (Map.Entry<String, String> entry : programs.entrySet()) {
+            items.add(new ProgramItem(entry.getKey(), entry.getValue()));
+        }
+
+        ArrayAdapter<ProgramItem> adapter = new ArrayAdapter<>(
             mainActivity,
             android.R.layout.simple_spinner_item,
-            names
+            items
         );
 
         adapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item
         );
 
-        programSpinner.setAdapter(adapter);
+        mainActivity.runOnUiThread(() -> {
+            programSpinner.setAdapter(adapter);
+
+            // Select a specific program is specified
+            if (selectedUUID != null && !selectedUUID.isEmpty()) {
+                for (int i = 0; i < items.size(); i++) {
+                    if (items.get(i).getUUID().equals(selectedUUID)) {
+                        programSpinner.setSelection(i);
+                        break;
+                    }
+                }
+            }
+        });
     }
 
     private void setupProgramSpinnerListener() {
@@ -168,16 +309,17 @@ public class TestTabFragment  extends Fragment {
                     int position,
                     long id
                 ) {
-                    String name = (String) parent.getItemAtPosition(position);
-                    String uuid = programs.get(name);
+                    ProgramItem item = (ProgramItem) parent.getItemAtPosition(position);
+
+                    String uuid = item.getUUID();
 
                     Log.d(TAG, "Spinner selection: position=" + position
-                        + ", name=" + name
+                        + ", name=" + item.getName()
                         + ", uuid=" + uuid);
 
-                    if (uuid != null && !uuid.equals(currentProgramUUID)) {
+                    if (!uuid.equals(currentProgramUUID)) {
                         currentProgramUUID = uuid;
-                        requestProgramUpdate(uuid);
+                        requestProgram(uuid);
                     }
                 }
 
@@ -211,13 +353,13 @@ public class TestTabFragment  extends Fragment {
                         String name = program.getString("name");
                         String uuid = program.getString("uuid");
 
-                        programs.put(name, uuid);
+                        programs.put(uuid, name);
                     }
 
                     Log.i(TAG, "uuid list: " + programs);
 
                     mainActivity.runOnUiThread(() -> {
-                        updateProgramSpinnerValues();
+                        updateProgramSpinnerValues("");
                     });
 
                 } catch (JSONException e) {
@@ -235,14 +377,14 @@ public class TestTabFragment  extends Fragment {
 
                 programs.clear();
                 mainActivity.runOnUiThread(() -> {
-                    updateProgramSpinnerValues();
+                    updateProgramSpinnerValues("");
                 });
             }
 
         }).GET(config.getServerURL() + config.PROGRAM_LIST, new HashMap<>());
     }
 
-    private void requestProgramUpdate(String uuid) {
+    private void requestProgram(String uuid) {
         Log.d(TAG, "Requesting program UUID: " + uuid);
 
         Map<String, String> params = new HashMap<>();
