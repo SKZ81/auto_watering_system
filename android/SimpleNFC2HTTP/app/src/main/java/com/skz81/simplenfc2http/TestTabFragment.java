@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -60,6 +63,7 @@ public class TestTabFragment  extends Fragment {
     }
 
     private static final int FERTILIZER_COUNT = 3;
+    private static final long SAVE_DELAY_MS = 5000;
 
     private MainActivity mainActivity;
 
@@ -75,11 +79,22 @@ public class TestTabFragment  extends Fragment {
     private CultureProgramEditor editor;
     private AppConfiguration config;
 
+    private final Handler saveProgramHandler = new Handler(Looper.getMainLooper());
+    private final Runnable saveProgramRunnable = () -> flushEditor();
+
+
     public TestTabFragment() {}
     @Override
     public void onAttach(Context context) {
         super.onAttach(context);
         mainActivity = (MainActivity) context;
+    }
+
+    public void flushEditor() {
+        if (editor != null && editor.hasUnsavedChanges()) {
+            updateProgramOnServer(editor.getProgram());
+            editor.clearUnsavedChanges();
+        }
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -102,7 +117,9 @@ public class TestTabFragment  extends Fragment {
         editor.setOnProgramChangedListener(program -> {
             timeline.setProgram(program);
             daysPerRow.setMax(program.getDurationDays());
-            updateProgramOnServer(program);
+
+            saveProgramHandler.removeCallbacks(saveProgramRunnable);
+            saveProgramHandler.postDelayed(saveProgramRunnable, SAVE_DELAY_MS);
         });
 
         daysPerRow.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -150,6 +167,12 @@ public class TestTabFragment  extends Fragment {
         requestUUIDListUpdate();
 
         return view;
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        flushEditor();
     }
 
     private void displayProgram(CultureProgram program) {

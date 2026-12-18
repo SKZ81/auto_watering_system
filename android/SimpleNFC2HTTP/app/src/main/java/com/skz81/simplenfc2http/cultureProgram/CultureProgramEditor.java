@@ -33,12 +33,14 @@ public class CultureProgramEditor extends LinearLayout {
 
     private CultureProgram program;
     private int fertilizerCount = -1;
+    private boolean hasUnsavedChanges = false;
 
     private LinearLayout phasesContainer;
     private Button addPhaseButton;
 
-    private OnProgramChangedListener listener;
+    private OnProgramChangedListener programChangedListener;
 
+    // listener for immediate propagation of any change
     public interface OnProgramChangedListener {
         void onProgramChanged(CultureProgram program);
     }
@@ -60,6 +62,15 @@ public class CultureProgramEditor extends LinearLayout {
         super(context, attrs, defStyleAttr);
         init();
     }
+
+    public boolean hasUnsavedChanges() {
+        return hasUnsavedChanges;
+    }
+
+    public void clearUnsavedChanges() {
+        hasUnsavedChanges = false;
+    }
+
 
     private void init() {
         setOrientation(VERTICAL);
@@ -128,7 +139,7 @@ public class CultureProgramEditor extends LinearLayout {
 
     public void setOnProgramChangedListener(
             OnProgramChangedListener listener) {
-        this.listener = listener;
+        this.programChangedListener = listener;
     }
 
     // ---------------------------------------------------------------------
@@ -196,8 +207,10 @@ public class CultureProgramEditor extends LinearLayout {
     }
 
     private void onProgramChanged() {
-        if (listener != null) {
-            listener.onProgramChanged(program);
+        hasUnsavedChanges = true;
+
+        if (programChangedListener != null) {
+            programChangedListener.onProgramChanged(program);
         }
     }
 
