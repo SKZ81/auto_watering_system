@@ -68,25 +68,7 @@ public class DebugTagInjector {
     }
 
     private void displayUUIDsDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(mainActivity);
         Spinner uuidSpinner = new Spinner(mainActivity);
-
-        builder.setTitle("Inject Tag")
-                .setMessage("Please scan the tag to proceed...")
-                .setPositiveButton("Inject", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface dialog, int id) {
-                        String uuid = (String) uuidSpinner.getSelectedItem();
-                        Log.i(TAG, "DEBUG : inject UUID:" + uuid);
-                        mainActivity.simulateTagScan(uuid);
-                        dialog.dismiss();
-                    }
-                })
-                .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface dialog, int id) {
-                        dialog.dismiss();
-                    }
-                });
-
         LinearLayout ll = new LinearLayout(mainActivity);
         ll.setOrientation(LinearLayout.HORIZONTAL);
         ll.setPadding(30, 30, 30, 30);
@@ -100,10 +82,17 @@ public class DebugTagInjector {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         uuidSpinner.setAdapter(adapter);
         ll.addView(uuidSpinner);
-        builder.setView(ll);
-        uuidDialog = builder.create();
 
-        uuidDialog.show();
+        AlertDialogHelper.createAlertBuilder(mainActivity,
+            "Inject Tag", "Please select a tag UUID to inject in NFC scan.", true, ll,
+            new AlertDialogHelper.OnOkListener() {
+                public void call(DialogInterface dialog, int id) {
+                    String uuid = (String) uuidSpinner.getSelectedItem();
+                    Log.i(TAG, "DEBUG : inject UUID:" + uuid);
+                    mainActivity.simulateTagScan(uuid);
+                    dialog.dismiss();
+                }
+        }).create().show();
     }
 
 }
